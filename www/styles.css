@@ -105,8 +105,12 @@ li > ul {
 	transition: max-height 0.3s ease;
 }
 
-.collapsed > ul {
-	max-height: 0;
+li.collapsed > ul {
+	display: none;
+}
+
+li.open > ul {
+	display: block;
 }
 
 .note {

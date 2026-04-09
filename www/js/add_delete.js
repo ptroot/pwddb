@@ -5,10 +5,12 @@ document.addEventListener("DOMContentLoaded", function () {
 	const detailPanel = document.getElementById("detailPanel");
 
 	// Toggle dropdown on button click
-	button.addEventListener("click", function (e) {
-		e.stopPropagation();
-		dropdown.classList.toggle("show");
-	});
+	if (button && dropdown) {
+		button.addEventListener("click", function (e) {
+			e.stopPropagation();
+			dropdown.classList.toggle("show");
+		});
+	}
 
 	// Close dropdown if clicking outside
 	window.addEventListener("click", function () {
@@ -24,12 +26,9 @@ document.addEventListener("DOMContentLoaded", function () {
 		}).then(r => r.text());
 	}
 
-	//	For a GET method
-	function get(url, data) {
-		return fetch(url, {
-			method: "GET",
-			body: data
-		}).then(r => r.text());
+	//  For the panel update
+	function updatePanel(html) {
+		document.getElementById("detailPanel").innerHTML = html;
 	}
 
 	//      For loading into the inner HTML panel
@@ -37,8 +36,8 @@ document.addEventListener("DOMContentLoaded", function () {
 		const panel = document.getElementById("detailPanel");
 
 		fetch("panel_loader.php?page=" + page)
-			.then(r => r.text())
-			.then(html => panel.innerHTML = html);
+		.then(r => r.text())
+		.then(html => panel.innerHTML = html);
 	}
 
 	function reloadPanel() {
@@ -46,6 +45,16 @@ document.addEventListener("DOMContentLoaded", function () {
 		const page  = params.get("panel") || "amc_box";
 
 		loadPanel(page);
+	}
+
+	function reloadTree() {
+		fetch("views/group_tree.php")
+		.then(res => res.text())
+		.then(html => {
+			console.log ("reload Tree");
+			document.getElementById("treePanel").innerHTML = html;
+		})
+		.catch(err => console.error("Tree reload failed:", err));
 	}
 
 	// Handle menu item clicks
@@ -56,10 +65,8 @@ document.addEventListener("DOMContentLoaded", function () {
 			const page = this.getAttribute("data-page");
 
 			fetch("panel_loader.php?page=" + page)
-				.then(response => response.text())
-				.then(data => {
-					detailPanel.innerHTML = data;
-				});
+			.then(response => response.text())
+			.then(updatePanel);
 
 			dropdown.classList.remove("show");
 		});
@@ -78,9 +85,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			body: new FormData(form)
 		})
 		.then(res => res.text())
-		.then(html => {
-			document.getElementById("detailPanel").innerHTML = html;
-		});
+		.then(updatePanel);
 	});
 
 	// Handle update/delete buttons in box table
@@ -97,7 +102,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			const input2 = document.querySelector(`input.group-note-input[data-id='${id}']`);
 			const note = input2.value;
 
-			if (!name.trim()) {
+			if (!name || !name.trim()) {
 				alert("Name cannot be empty");
 				return;
 			}
@@ -109,9 +114,8 @@ document.addEventListener("DOMContentLoaded", function () {
 			formData.append("action", "update");
 
 			post("api/process_group.php", formData)
-				.then(html => {
-					document.getElementById("detailPanel").innerHTML = html;
-				});
+			.then(updatePanel)
+			.then(reloadTree);
 		}
 
 		// Delete group
@@ -137,9 +141,8 @@ document.addEventListener("DOMContentLoaded", function () {
 			formData.append("action", "delete");
 
 			post("api/process_group.php", formData)
-			.then(html => {
-				document.getElementById("detailPanel").innerHTML = html;
-			});
+			.then(updatePanel)
+			.then(reloadTree);
 		}
 
 		const confirmGroup = e.target.closest(".confirm-group-delete");
@@ -148,7 +151,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			e.preventDefault();
 			const id = e.target.dataset.id;
 
-			if (!id.trim()) {
+			if (!id || !id.trim()) {
 				alert("Group not provided");
 				return;
 			}
@@ -157,9 +160,8 @@ document.addEventListener("DOMContentLoaded", function () {
 			formData.append("id", id);
 
 			post("api/process_delete_group.php", formData)
-			.then(html => {
-				document.getElementById("detailPanel").innerHTML = html;
-			});
+			.then(updatePanel)
+			.then(reloadTree);
 		}
 		
 		// Add Account
@@ -182,12 +184,12 @@ document.addEventListener("DOMContentLoaded", function () {
 			const arteno = document.querySelector(`input.arteno-input[data-id='acct1']`);
 			const routingnum = arteno ? arteno.value : null;
 
-			if (!Group.trim()) {
+			if (!Group || !Group.trim()) {
 				alert("Group cannot be empty");
 				return;
 			}
 
-			if (!aAcct) {
+			if (!aAcct || !aAcct.trim()) {
 				alert("Account cannot be empty");
 				return;
 			}
@@ -201,9 +203,8 @@ document.addEventListener("DOMContentLoaded", function () {
 			formData.append("routingnum", routingnum);
 
 			post("api/process_account.php", formData)
-				.then(html => {
-					document.getElementById("detailPanel").innerHTML = html;
-				});
+			.then(updatePanel)
+			.then(reloadTree);
 		}
 
 		// Delete account
@@ -213,7 +214,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			e.preventDefault();
 			const id = e.target.dataset.id;
 
-			if (!id.trim()) {
+			if (!id || !id.trim()) {
 				alert("Account not provided");
 				return;
 			}
@@ -225,9 +226,9 @@ document.addEventListener("DOMContentLoaded", function () {
 			formData.append("action", "delete");
 
 			post("api/deleteAcct.php", formData)
-				.then(html => {
-					document.getElementById("detailPanel").innerHTML = html;
-				});
+			.then(console.log ("deleting account"))
+			.then(updatePanel)
+			.then(reloadTree);
 		}
 
 		// Account Details
@@ -241,7 +242,8 @@ document.addEventListener("DOMContentLoaded", function () {
 			// Load account details via AJAX
 			fetch(`views/account_detail.php?id=${id}`)
 			.then(response => response.text())
-			.then(html => { detailPanel.innerHTML = html; })
+			.then(updatePanel)
+			.then(reloadTree)
 			.catch(err => {
 				detailPanel.innerHTML = '<p>Error loading account details.</p>';
 				console.error(err);
@@ -264,9 +266,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			formData.append("id", id);
 
 			post("views/add_login.php", formData)
-				.then(html => {
-					document.getElementById("detailPanel").innerHTML = html;
-				});
+			.then(updatePanel);
 		}
 
 		// Process Login 
@@ -300,9 +300,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			formData.append ("hint", hint);
 
 			post("api/process_login.php", formData)
-				.then(html => {
-					document.getElementById("detailPanel").innerHTML = html;
-				});
+			.then(updatePanel);
 		}
 
 		// Delete Login 
@@ -323,9 +321,8 @@ document.addEventListener("DOMContentLoaded", function () {
 			if (!confirm("Delete this Login? This includes all passwords.")) return;		
 
 			post("api/deleteLogin.php", formData)
-				.then(html => {
-					document.getElementById("detailPanel").innerHTML = html;
-				});
+			.then(updatePanel);
+
 		}
 
 		// Add Password
@@ -344,10 +341,9 @@ document.addEventListener("DOMContentLoaded", function () {
 			formData.append("id", id);
 
 			post("views/new_passwd.php", formData)
-				.then(html => {
-					document.getElementById("detailPanel").innerHTML = html;
-				});
+			.then(updatePanel);
 		}
+
 		const addPasswd = e.target.closest(".add-passwd");
 		if (addPasswd) {
 			console.log("addPasswd");
@@ -363,9 +359,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			formData.append("id", id);
 
 			post("views/new_passwd.php", formData)
-				.then(html => {
-					document.getElementById("detailPanel").innerHTML = html;
-				});
+			.then(updatePanel);
 		}
 	});
 });

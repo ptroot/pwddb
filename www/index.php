@@ -2,7 +2,7 @@
 
 <div class="layout">
     <!-- Tree Panel -->
-    <div class="tree-panel">
+    <div class="tree-panel" id='treePanel'>
         <ul>
 		<?php include "views/group_tree.php"; ?>
         </ul>
